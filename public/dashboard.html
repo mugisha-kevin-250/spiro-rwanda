@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SpiroSwap</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --energy-green: #00C853;
+            --energy-dark: #1a1a2e;
+            --energy-black: #0f0f1a;
+            --energy-light: #16213e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: var(--energy-black);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: var(--energy-dark);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .logo span {
+            color: var(--energy-green);
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--energy-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .user-name {
+            font-weight: 500;
+        }
+        
+        .logout-btn {
+            background: transparent;
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .logout-btn:hover {
+            background: #ff4444;
+            color: white;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding-top: 70px;
+            padding-bottom: 80px;
+            min-height: 100vh;
+        }
+        
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            background: var(--energy-dark);
+            padding: 10px;
+            gap: 5px;
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            border-radius: 20px;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        
+        .tab-btn.active {
+            background: var(--energy-green);
+            color: white;
+        }
+        
+        .tab-btn:hover:not(.active) {
+            background: rgba(0, 200, 83, 0.1);
+            color: var(--energy-green);
+        }
+        
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Map View */
+        .map-container {
+            height: 400px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .station-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .station-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .station-info h3 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+        
+        .station-info p {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .station-info .distance {
+            color: var(--energy-green);
+            font-weight: 600;
+        }
+        
+        .station-batteries {
+            text-align: center;
+        }
+        
+        .battery-count {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--energy-green);
+        }
+        
+        .battery-label {
+            font-size: 12px;
+            color: #aaa;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--energy-green);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #00e676;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--energy-green);
+            color: var(--energy-green);
+        }
+        
+        /* Battery Status */
+        .battery-status {
+            background: var(--energy-dark);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .battery-icon {
+            font-size: 60px;
+            color: var(--energy-green);
+            margin-bottom: 15px;
+        }
+        
+        .battery-level {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--energy-green);
+        }
+        
+        .battery-text {
+            color: #aaa;
+            margin-top: 10px;
+        }
+        
+        .subscription-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .subscription-card h3 {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .subscription-card h3 i {
+            color: var(--energy-green);
+        }
+        
+        .sub-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .sub-label {
+            color: #aaa;
+        }
+        
+        .sub-value {
+            font-weight: 600;
+        }
+        
+        /* History */
+        .history-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .history-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-info h4 {
+            margin-bottom: 5px;
+        }
+        
+        .history-info p {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .history-date {
+            color: #aaa;
+            font-size: 12px;
+        }
+        
+        /* Profile */
+        .profile-card {
+            background: var(--energy-dark);
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .profile-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: var(--energy-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: bold;
+            margin: 0 auto 15px;
+        }
+        
+        .profile-name {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .profile-email {
+            color: #aaa;
+        }
+        
+        .profile-details {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .profile-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: var(--energy-light);
+            border-radius: 10px;
+        }
+        
+        .profile-label {
+            color: #aaa;
+        }
+        
+        .profile-value {
+            font-weight: 600;
+        }
+        
+        /* Mobile Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--energy-dark);
+            padding: 10px 5px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 1000;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .nav-item {
+            color: #888;
+            text-align: center;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .nav-item.active {
+            color: var(--energy-green);
+        }
+        
+        .nav-item i {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 2px;
+        }
+        
+        /* AI Chat Panel */
+        .ai-panel {
+            position: fixed;
+            right: -350px;
+            top: 70px;
+            width: 350px;
+            height: calc(100vh - 150px);
+            background: var(--energy-dark);
+            border-radius: 20px 0 0 20px;
+            z-index: 999;
+            transition: right 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .ai-panel.active {
+            right: 0;
+        }
+        
+        .ai-header {
+            padding: 20px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .ai-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .ai-header h3 i {
+            color: var(--energy-green);
+        }
+        
+        .ai-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .ai-message {
+            background: var(--energy-light);
+            padding: 15px;
+            border-radius: 15px 15px 15px 0;
+            margin-bottom: 15px;
+        }
+        
+        .ai-input {
+            padding: 20px;
+            border-top: 1px solid #333;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .ai-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 25px;
+            background: var(--energy-light);
+            color: white;
+        }
+        
+        /* Floating Buttons */
+        .fab {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--energy-green) 0%, #00e676 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 5px 20px rgba(0,200,83,0.4);
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 998;
+        }
+        
+        .fab-secondary {
+            right: 90px;
+            background: var(--energy-dark);
+            border: 2px solid var(--energy-green);
+            color: var(--energy-green);
+        }
+        
+        /* Reservation Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--energy-dark);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+        }
+        
+        .reservation-code {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--energy-green);
+            letter-spacing: 5px;
+            margin: 20px 0;
+        }
+        
+        .timer {
+            font-size: 48px;
+            color: #ff4444;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: 10px 15px;
+            }
+            
+            .user-info {
+                display: none;
+            }
+            
+            .tab-content {
+                padding: 15px;
+            }
+            
+            .map-container {
+                height: 300px;
+            }
+            
+            .station-card {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .ai-panel {
+                width: 100%;
+                right: -100%;
+                border-radius: 20px 20px 0 0;
+                top: auto;
+                bottom: 80px;
+                height: 60vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-bolt"></i> Spiro<span>Swap</span>
+        </div>
+        <div class="header-right">
+            <div class="user-info">
+                <div class="user-avatar" id="user-avatar">R</div>
+                <span class="user-name" id="user-name">Rider</span>
+            </div>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('map')">
+                <i class="fas fa-map"></i> Stations
+            </button>
+            <button class="tab-btn" onclick="showTab('battery')">
+                <i class="fas fa-bolt"></i> Battery
+            </button>
+            <button class="tab-btn" onclick="showTab('history')">
+                <i class="fas fa-history"></i> History
+            </button>
+            <button class="tab-btn" onclick="showTab('profile')">
+                <i class="fas fa-user"></i> Profile
+            </button>
+        </div>
+        
+        <!-- Map Tab -->
+        <div class="tab-content active" id="map-tab">
+            <div class="search-container" style="margin-bottom: 20px;">
+                <div style="position: relative;">
+                    <input type="text" id="station-search" placeholder="Search stations by name or location..." onkeyup="searchStations()" style="width: 100%; padding: 15px 20px 15px 45px; border: 1px solid #333; border-radius: 10px; background: var(--energy-dark); color: white; font-size: 14px; box-sizing: border-box;">
+                    <i class="fas fa-search" style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #aaa;"></i>
+                </div>
+            </div>
+            
+            <!-- View Map Button and Location Info -->
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <button class="btn btn-primary" onclick="showGoogleMap()">
+                    <i class="fas fa-map"></i> View Map
+                </button>
+                <button class="btn btn-outline" onclick="detectLocation()">
+                    <i class="fas fa-crosshairs"></i> My Location
+                </button>
+                <div id="location-info" style="color: #aaa; font-size: 14px; display: flex; align-items: center;">
+                    <i class="fas fa-map-marker-alt" style="color: var(--energy-green); margin-right: 5px;"></i>
+                    <span id="location-text">Location: Detecting...</span>
+                </div>
+            </div>
+            
+            <!-- Google Maps Embed (hidden by default) -->
+            <div id="google-map-container" class="map-container" style="display: none;">
+                <iframe id="google-map-frame" width="100%" height="100%" style="border:0; border-radius: 15px;" allowfullscreen="" loading="lazy"></iframe>
+            </div>
+            
+            <div class="map-container" id="leaflet-map">
+                <div id="map"></div>
+            </div>
+            <h3 style="margin-bottom: 15px;">Nearby Stations</h3>
+            <div class="station-list" id="station-list">
+                <!-- Stations will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Battery Tab -->
+        <div class="tab-content" id="battery-tab">
+            <div class="battery-status">
+                <div class="battery-icon">
+                    <i class="fas fa-battery-full"></i>
+                </div>
+                <div class="battery-level">85%</div>
+                <div class="battery-text">Your battery is in good condition</div>
+            </div>
+            
+            <div class="subscription-card">
+                <h3><i class="fas fa-crown"></i> Subscription Plan</h3>
+                <div class="sub-details">
+                    <span class="sub-label">Current Plan</span>
+                    <span class="sub-value">Premium</span>
+                </div>
+                <div class="sub-details">
+                    <span class="sub-label">Swaps This Month</span>
+                    <span class="sub-value">12 / 30</span>
+                </div>
+                <div class="sub-details">
+                    <span class="sub-label">Expires</span>
+                    <span class="sub-value">Dec 31, 2024</span>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-plus"></i> Subscribe Now
+            </button>
+        </div>
+        
+        <!-- History Tab -->
+        <div class="tab-content" id="history-tab">
+            <h3 style="margin-bottom: 15px;">Swap History</h3>
+            <div class="history-list" id="history-list">
+                <div class="history-card">
+                    <div class="history-info">
+                        <h4>Kigali Central Station</h4>
+                        <p>Battery #SP-2847</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: var(--energy-green); font-weight: 600;">Completed</div>
+                        <div class="history-date">Today, 2:30 PM</div>
+                    </div>
+                </div>
+                <div class="history-card">
+                    <div class="history-info">
+                        <h4>Remera Swap Point</h4>
+                        <p>Battery #SP-1923</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: var(--energy-green); font-weight: 600;">Completed</div>
+                        <div class="history-date">Yesterday, 10:15 AM</div>
+                    </div>
+                </div>
+                <div class="history-card">
+                    <div class="history-info">
+                        <h4>Nyamirambo Station</h4>
+                        <p>Battery #SP-3456</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: var(--energy-green); font-weight: 600;">Completed</div>
+                        <div class="history-date">Nov 28, 2024</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Tab -->
+        <div class="tab-content" id="profile-tab">
+            <div class="profile-card">
+                <div class="profile-header">
+                    <div class="profile-avatar" id="profile-avatar">R</div>
+                    <div class="profile-name" id="profile-name">Demo Rider</div>
+                    <div class="profile-email" id="profile-email">rider@spiroswap.com</div>
+                </div>
+                
+                <div class="profile-details">
+                    <div class="profile-item">
+                        <span class="profile-label">Phone</span>
+                        <span class="profile-value" id="profile-phone">+250 788 000 000</span>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-label">Moto ID</span>
+                        <span class="profile-value" id="profile-moto">RAB 123A</span>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-label">Member Since</span>
+                        <span class="profile-value">Nov 2024</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-outline" style="width: 100%;" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </main>
+    
+    <!-- Mobile Bottom Nav -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="showTab('map')">
+            <i class="fas fa-map"></i>
+            <span>Stations</span>
+        </div>
+        <div class="nav-item" onclick="showTab('battery')">
+            <i class="fas fa-bolt"></i>
+            <span>Battery</span>
+        </div>
+        <div class="nav-item" onclick="showTab('history')">
+            <i class="fas fa-history"></i>
+            <span>History</span>
+        </div>
+        <div class="nav-item" onclick="showTab('profile')">
+            <i class="fas fa-user"></i>
+            <span>Profile</span>
+        </div>
+    </nav>
+    
+    <!-- AI Assistant Button -->
+    <button class="fab" onclick="toggleAI()">
+        <i class="fas fa-robot"></i>
+    </button>
+    
+    <!-- AI Panel -->
+    <div class="ai-panel" id="ai-panel">
+        <div class="ai-header">
+            <h3><i class="fas fa-robot"></i> AI Assistant</h3>
+            <button onclick="toggleAI()" style="background: none; border: none; color: white; cursor: pointer; font-size: 20px;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="ai-messages" id="ai-messages">
+            <div class="ai-message">
+                Hello! I'm your AI assistant. I can help you find the nearest station, check battery status, or answer any questions about SpiroSwap.
+            </div>
+        </div>
+        <div class="ai-input">
+            <input type="text" id="ai-input" placeholder="Ask me anything...">
+            <button onclick="sendAIMessage()" class="btn btn-primary" style="padding: 10px 15px;">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Reservation Modal -->
+    <div class="modal" id="reservation-modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-bolt" style="color: var(--energy-green);"></i> Reservation Confirmed!</h2>
+            <p>Your battery has been reserved. Please arrive within:</p>
+            <div class="timer" id="reservation-timer">10:00</div>
+            <p>Reservation Code:</p>
+            <div class="reservation-code" id="reservation-code">SP-4589</div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="navigateToStation()">
+                    <i class="fas fa-directions"></i> Navigate
+                </button>
+                <button class="btn btn-outline" onclick="closeReservation()">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Check if user is logged in
+        const user = JSON.parse(localStorage.getItem('battery_swap_user'));
+        if (!user) {
+            window.location.href = 'login.html';
+        }
+        
+        // Global variables
+        let map;
+        let riderLocation = { lat: -1.9536, lng: 30.0606 }; // Default: Kigali, Rwanda
+        let stations = [];
+        
+        // Update UI with user info
+        document.getElementById('user-avatar').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'R';
+        document.getElementById('user-name').textContent = user.name || 'Rider';
+        document.getElementById('profile-avatar').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'R';
+        document.getElementById('profile-name').textContent = user.name || 'Demo Rider';
+        document.getElementById('profile-email').textContent = user.email || 'rider@spiroswap.com';
+        document.getElementById('profile-phone').textContent = user.phone || '+250 788 000 000';
+        document.getElementById('profile-moto').textContent = user.motoId || 'Not set';
+        
+        // Detect rider location automatically on page load
+        function detectLocation() {
+            document.getElementById('location-text').textContent = 'Detecting location...';
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        riderLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        document.getElementById('location-text').textContent = 
+                            `Lat: ${riderLocation.lat.toFixed(4)}, Lng: ${riderLocation.lng.toFixed(4)}`;
+                        
+                        // Update map view to rider location
+                        if (map) {
+                            map.setView([riderLocation.lat, riderLocation.lng], 14);
+                        }
+                        
+                        // Refresh station list with new distances
+                        loadStations();
+                        
+                        // Save location to localStorage
+                        localStorage.setItem('rider_location', JSON.stringify(riderLocation));
+                    },
+                    (error) => {
+                        console.error('Geolocation error:', error);
+                        document.getElementById('location-text').textContent = 'Using default location (Kigali)';
+                    }
+                );
+            } else {
+                document.getElementById('location-text').textContent = 'Geolocation not supported';
+            }
+        }
+        
+        // Show Google Maps embed with satellite view centered on Rwanda
+        function showGoogleMap() {
+            const mapContainer = document.getElementById('google-map-container');
+            const leafletMap = document.getElementById('leaflet-map');
+            
+            if (mapContainer.style.display === 'none') {
+                // Show Google Maps embed with satellite view
+                mapContainer.style.display = 'block';
+                leafletMap.style.display = 'none';
+                
+                // Center on Rwanda (Kigali) with satellite view
+                // Rwanda coordinates: -1.9403, 29.8739 (Kigali)
+                const rwandaCenter = "-1.9403,29.8739";
+                const mapUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d127668.10286517956!2d29.814860224229635!3d-1.9528358293525363!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x19dca4258ed8e0e3%3A0x992b3d63c2ec2bd!2sKigali%2C%20Rwanda!5e0!3m2!1sen!2s!4v1600000000000!5m2!1sen!2s!5m5!1e1`;
+                
+                // Using Leaflet with satellite tiles (OpenStreetMap doesn't have satellite, but we can use different tile providers)
+                // For true satellite, we'd need Google Maps API key. Let's update the Leaflet map to show better.
+                
+                // Initialize a better Leaflet map with satellite-style tiles
+                if (map) {
+                    map.remove();
+                }
+                
+                // Set view to Rwanda
+                map = L.map('leaflet-map').setView([-1.9403, 29.8739], 10);
+                
+                // Add satellite-style tiles (ESRI provides satellite imagery)
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri'
+                }).addTo(map);
+                
+                // Also add a way to switch back to normal map
+                window.mapLayer = 'satellite';
+                
+                // Add station markers
+                stations.forEach(station => {
+                    const marker = L.marker([station.lat, station.lng]).addTo(map)
+                        .bindPopup(`<b>${station.name}</b><br>${station.address || 'Kigali, Rwanda'}<br>Batteries: ${station.available || 0}`);
+                });
+                
+                // Add user location marker
+                if (riderLocation.lat && riderLocation.lng) {
+                    L.marker([riderLocation.lat, riderLocation.lng], {
+                        icon: L.divIcon({
+                            className: 'user-marker',
+                            html: '<div style="background: #2196F3; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                            iconSize: [20, 20]
+                        })
+                    }).addTo(map).bindPopup('Your Location');
+                }
+                
+                // Show the Leaflet map instead
+                mapContainer.style.display = 'none';
+                leafletMap.style.display = 'block';
+                
+                showToast('Map view - Rwanda (Satellite)', 'info');
+            } else {
+                // Hide Google Maps embed
+                mapContainer.style.display = 'none';
+                leafletMap.style.display = 'block';
+            }
+        }
+        
+        // Load stations from backend API
+        async function loadStationsFromAPI() {
+            try {
+                const response = await fetch('/api/stations');
+                const data = await response.json();
+                
+                if (data.success && data.stations.length > 0) {
+                    stations = data.stations.map(station => ({
+                        id: station.stationId,
+                        name: station.name,
+                        lat: station.location?.lat || -1.9536,
+                        lng: station.location?.lng || 30.0606,
+                        address: station.address,
+                        available: station.batteries?.length || 0,
+                        distance: calculateDistance(riderLocation.lat, riderLocation.lng, 
+                            station.location?.lat || -1.9536, station.location?.lng || 30.0606)
+                    }));
+                    
+                    // Sort by distance
+                    stations.sort((a, b) => a.distance - b.distance);
+                    
+                    // Save to localStorage
+                    localStorage.setItem('rider_stations', JSON.stringify(stations));
+                }
+            } catch (error) {
+                console.log('Using default stations:', error);
+            }
+        }
+        
+        // Calculate distance between two points (Haversine formula)
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const distance = R * c;
+            return distance.toFixed(1) + ' km';
+        }
+        
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([riderLocation.lat, riderLocation.lng], 14);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add rider location marker
+            const riderIcon = L.divIcon({
+                html: '<i class="fas fa-map-marker-alt" style="color: #00C853; font-size: 24px;"></i>',
+                className: 'rider-marker'
+            });
+            L.marker([riderLocation.lat, riderLocation.lng], {icon: riderIcon}).addTo(map)
+                .bindPopup('Your Location').openPopup();
+            
+            // Add station markers
+            stations.forEach(station => {
+                const marker = L.marker([station.lat, station.lng]).addTo(map);
+                marker.bindPopup(`
+                    <div style="min-width: 150px;">
+                        <strong>${station.name}</strong><br>
+                        Available: ${station.available}<br>
+                        Distance: ${station.distance}<br>
+                        <button onclick="requestBattery('${station.id}')" style="margin-top: 10px; padding: 5px 15px; background: #00C853; color: white; border: none; border-radius: 15px; cursor: pointer;">Request</button>
+                    </div>
+                `);
+            });
+        }
+        
+        // Load station list
+        function loadStations() {
+            // First try to load from localStorage
+            let localStations = JSON.parse(localStorage.getItem('rider_stations'));
+            
+            if (!localStations || localStations.length === 0) {
+                // Use default stations if nothing in localStorage
+                stations = [
+                    { id: 'ST-001', name: 'Kigali Central Station', lat: -1.9536, lng: 30.0606, available: 5, distance: calculateDistance(riderLocation.lat, riderLocation.lng, -1.9536, 30.0606) },
+                    { id: 'ST-002', name: 'Remera Swap Point', lat: -1.9385, lng: 30.0594, available: 3, distance: calculateDistance(riderLocation.lat, riderLocation.lng, -1.9385, 30.0594) },
+                    { id: 'ST-003', name: 'Nyamirambo Station', lat: -1.9612, lng: 30.0528, available: 8, distance: calculateDistance(riderLocation.lat, riderLocation.lng, -1.9612, 30.0528) },
+                    { id: 'ST-004', name: 'Kicukiro Center', lat: -1.9300, lng: 30.0850, available: 2, distance: calculateDistance(riderLocation.lat, riderLocation.lng, -1.9300, 30.0850) }
+                ];
+            } else {
+                stations = localStations;
+            }
+            
+            // Sort by distance
+            stations.sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
+            
+            const list = document.getElementById('station-list');
+            list.innerHTML = stations.map(station => `
+                <div class="station-card">
+                    <div class="station-info">
+                        <h3>${station.name}</h3>
+                        <p class="distance">${station.distance}</p>
+                    </div>
+                    <div class="station-batteries">
+                        <div class="battery-count">${station.available}</div>
+                        <div class="battery-label">Available</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="requestBattery('${station.id}')">Request</button>
+                </div>
+            `).join('');
+            
+            // Initialize map if not already done
+            if (!map) {
+                setTimeout(initMap, 100);
+            } else {
+                // Update map with new station markers
+                initMap();
+            }
+        }
+        
+        // Request battery - sends request to backend
+        async function requestBattery(stationId) {
+            const station = stations.find(s => s.id === stationId);
+            
+            if (!station || station.available <= 0) {
+                showToast('No batteries available at this station', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/request-battery', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        riderId: user.id,
+                        riderName: user.name,
+                        riderPhone: user.phone,
+                        riderLocation: riderLocation,
+                        stationId: stationId,
+                        stationName: station.name
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const code = data.requestId || 'SP-' + Math.floor(1000 + Math.random() * 9000);
+                    document.getElementById('reservation-code').textContent = code;
+                    document.getElementById('reservation-modal').classList.add('active');
+                    
+                    // Start timer
+                    let timeLeft = 600;
+                    const timer = setInterval(() => {
+                        timeLeft--;
+                        const minutes = Math.floor(timeLeft / 60);
+                        const seconds = timeLeft % 60;
+                        document.getElementById('reservation-timer').textContent = 
+                            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                        
+                        if (timeLeft <= 0) {
+                            clearInterval(timer);
+                            closeReservation();
+                        }
+                    }, 1000);
+                } else {
+                    showToast(data.message || 'Failed to request battery', 'error');
+                }
+            } catch (error) {
+                console.error('Request error:', error);
+                // Fallback: show reservation modal anyway
+                const code = 'SP-' + Math.floor(1000 + Math.random() * 9000);
+                document.getElementById('reservation-code').textContent = code;
+                document.getElementById('reservation-modal').classList.add('active');
+            }
+        }
+        
+        // Search stations by name or location
+        function searchStations() {
+            const searchTerm = document.getElementById('station-search').value.toLowerCase();
+            
+            const filteredStations = stations.filter(station => 
+                station.name.toLowerCase().includes(searchTerm) ||
+                (station.address && station.address.toLowerCase().includes(searchTerm))
+            );
+            
+            const list = document.getElementById('station-list');
+            if (filteredStations.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #aaa; padding: 20px;">No stations found</p>';
+            } else {
+                list.innerHTML = filteredStations.map(station => `
+                    <div class="station-card">
+                        <div class="station-info">
+                            <h3>${station.name}</h3>
+                            <p class="distance">${station.distance}</p>
+                        </div>
+                        <div class="station-batteries">
+                            <div class="battery-count">${station.available}</div>
+                            <div class="battery-label">Available</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="requestBattery('${station.id}')">Request</button>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        // Tab navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.tab-btn')?.classList.add('active');
+            
+            // Update bottom nav
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const navItems = document.querySelectorAll('.nav-item');
+            if (tabName === 'map') navItems[0].classList.add('active');
+            if (tabName === 'battery') navItems[1].classList.add('active');
+            if (tabName === 'history') navItems[2].classList.add('active');
+            if (tabName === 'profile') navItems[3].classList.add('active');
+            
+            // Initialize map when switching to map tab
+            if (tabName === 'map' && !map) {
+                setTimeout(initMap, 100);
+            }
+        }
+        
+        // AI Panel toggle
+        function toggleAI() {
+            document.getElementById('ai-panel').classList.toggle('active');
+        }
+        
+        // Send AI message with smart responses
+        function sendAIMessage() {
+            const input = document.getElementById('ai-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            const messages = document.getElementById('ai-messages');
+            messages.innerHTML += `<div class="ai-message"><strong>You:</strong> ${message}</div>`;
+            input.value = '';
+            
+            // Generate AI response based on message
+            let response = generateAIResponse(message);
+            
+            setTimeout(() => {
+                messages.innerHTML += `<div class="ai-message"><strong>AI:</strong> ${response}</div>`;
+                messages.scrollTop = messages.scrollHeight;
+            }, 500);
+        }
+        
+        // Generate smart AI responses
+        function generateAIResponse(message) {
+            const msg = message.toLowerCase();
+            
+            if (msg.includes('nearest') || msg.includes('closest') || msg.includes('nearby')) {
+                const nearest = stations[0];
+                return `The nearest station is <strong>${nearest.name}</strong>, located ${nearest.distance} away. They have ${nearest.available} batteries available. Would you like me to help you request a battery?`;
+            }
+            
+            if (msg.includes('battery') && (msg.includes('status') || msg.includes('level') || msg.includes('charge'))) {
+                return 'Your current battery status is shown in the Battery tab. You can check your subscription plan and swap history there.';
+            }
+            
+            if (msg.includes('help')) {
+                return 'I can help you with:\n- Finding the nearest station\n- Checking battery status\n- Understanding your subscription\n- Navigating to a station\n\nJust ask me a question!';
+            }
+            
+            if (msg.includes('subscribe') || msg.includes('plan') || msg.includes('subscription')) {
+                return 'You can view and upgrade your subscription plan in the Battery tab. We offer Basic, Premium, and Unlimited plans to suit your needs.';
+            }
+            
+            if (msg.includes('location') || msg.includes('where am i')) {
+                return `Your current location is: Lat ${riderLocation.lat.toFixed(4)}, Lng ${riderLocation.lng.toFixed(4)}. You can click "My Location" button to update your location.`;
+            }
+            
+            if (msg.includes('map') || msg.includes('view map')) {
+                return 'Click the "View Map" button to see Google Maps with your location and nearby stations. You can also use the search box to find specific stations.';
+            }
+            
+            if (msg.includes('problem') || msg.includes('issue') || msg.includes('error')) {
+                return 'I\'m sorry to hear you\'re experiencing issues. Here are some common solutions:\n- Make sure your location is enabled\n- Check your internet connection\n- Ensure you have a valid subscription\n\nWould you like me to help with something specific?';
+            }
+            
+            if (msg.includes('hello') || msg.includes('hi') || msg.includes('hey')) {
+                return 'Hello! I\'m your SpiroSwap AI assistant. How can I help you today?';
+            }
+            
+            // Default response
+            return 'Thank you for your message! I\'m here to help you with finding stations, checking battery status, or answering questions about SpiroSwap. What would you like to know?';
+        }
+        
+        // Close reservation modal
+        function closeReservation() {
+            document.getElementById('reservation-modal').classList.remove('active');
+        }
+        
+        // Navigate to station
+        function navigateToStation() {
+            const station = stations[0]; // Navigate to first station
+            window.open(`https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`, '_blank');
+        }
+        
+        // Logout
+        function logout() {
+            localStorage.removeItem('battery_swap_user');
+            localStorage.removeItem('battery_swap_role');
+            localStorage.removeItem('rider_location');
+            window.location.href = 'index.html';
+        }
+        
+        // Initialize on page load
+        window.addEventListener('load', async function() {
+            // Try to get saved location
+            const savedLocation = JSON.parse(localStorage.getItem('rider_location'));
+            if (savedLocation) {
+                riderLocation = savedLocation;
+                document.getElementById('location-text').textContent = 
+                    `Lat: ${riderLocation.lat.toFixed(4)}, Lng: ${riderLocation.lng.toFixed(4)}`;
+            } else {
+                // Auto-detect location
+                detectLocation();
+            }
+            
+            // Load stations from API
+            await loadStationsFromAPI();
+            
+            // Load and display stations
+            loadStations();
+        });
+    </script>
+    
+    <!-- Toast Notification Container -->
+    <div id="toast-container" style="position: fixed; top: 80px; right: 20px; z-index: 3000; max-width: 350px;"></div>
+    
+    <script>
+    // Toast Notification Function
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        
+        const colors = {
+            success: '#00C853',
+            error: '#f44336',
+            warning: '#FF9800',
+            info: '#2196F3'
+        };
+        
+        const icons = {
+            success: 'fa-check-circle',
+            error: 'fa-times-circle',
+            warning: 'fa-exclamation-circle',
+            info: 'fa-info-circle'
+        };
+        
+        toast.style.cssText = `
+            background: ${colors[type] || colors.info};
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        `;
+        
+        toast.innerHTML = `
+            <i class="fas ${icons[type] || icons.info}" style="font-size: 18px;"></i>
+            <span>${message}</span>
+        `;
+        
+        container.appendChild(toast);
+        
+        // Auto remove after 4 seconds
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+    
+    // Add animation keyframes
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+    </script>
+</body>
+</html>

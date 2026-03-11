@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔋 SpiroSwap - Battery Swap</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, createContext, useContext } = React;
+
+        // API Base URL
+        const API_URL = 'http://localhost:3001/api';
+
+        // Auth Context
+        const AuthContext = createContext();
+
+        // Toast Component
+        const Toast = ({ message, type, onClose }) => {
+            useEffect(() => {
+                const timer = setTimeout(onClose, 3000);
+                return () => clearTimeout(timer);
+            }, []);
+
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+
+            return (
+                <div className={`fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 flex items-center gap-2`}>
+                    <i className={`fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}`}></i>
+                    {message}
+                </div>
+            );
+        };
+
+        // Navbar Component
+        const Navbar = ({ user, onLogout, currentPage, setCurrentPage }) => (
+            <nav className="bg-gray-800 border-b border-gray-700 px-6 py-4 flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                    <i className="fas fa-bolt text-green-400 text-2xl"></i>
+                    <span className="text-xl font-bold">Spiro<span className="text-green-400">Swap</span></span>
+                </div>
+                <div className="flex items-center gap-4">
+                    <span className="text-gray-300">Welcome, <span className="text-green-400 font-semibold">{user?.name || 'Rider'}</span></span>
+                    <button onClick={onLogout} className="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg flex items-center gap-2 transition">
+                        <i className="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </nav>
+        );
+
+        // FooterNav Component
+        const FooterNav = ({ currentPage, setCurrentPage }) => {
+            const navItems = [
+                { id: 'stations', icon: 'fa-charging-station', label: 'Stations' },
+                { id: 'battery', icon: 'fa-battery-full', label: 'Battery' },
+                { id: 'history', icon: 'fa-history', label: 'History' },
+                { id: 'profile', icon: 'fa-user', label: 'Profile' }
+            ];
+
+            return (
+                <nav className="fixed bottom-0 left-0 right-0 bg-gray-800 border-t border-gray-700 px-6 py-3 flex justify-around items-center">
+                    {navItems.map(item => (
+                        <button
+                            key={item.id}
+                            onClick={() => setCurrentPage(item.id)}
+                            className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition ${currentPage === item.id ? 'text-green-400 bg-gray-700' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            <i className={`fas ${item.icon} text-xl`}></i>
+                            <span className="text-xs">{item.label}</span>
+                        </button>
+                    ))}
+                </nav>
+            );
+        };
+
+        // StationCard Component
+        const StationCard = ({ station, onReserve }) => (
+            <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-green-400 transition">
+                <div className="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 className="text-lg font-semibold">{station.name}</h3>
+                        <p className="text-gray-400 text-sm">{station.address}</p>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${station.status === 'Nearby' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                        {station.status}
+                    </span>
+                </div>
+                <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <i className="fas fa-bolt text-yellow-400"></i>
+                        <span className="text-2xl font-bold">{station.availability}</span>
+                        <span className="text-gray-400">Available</span>
+                    </div>
+                    <button 
+                        onClick={() => onReserve(station)}
+                        className="bg-green-500 hover:bg-green-600 px-5 py-2 rounded-lg font-semibold transition flex items-center gap-2"
+                    >
+                        <i className="fas fa-calendar-check"></i> Reserve
+                    </button>
+                </div>
+            </div>
+        );
+
+        // Stations Page
+        const StationsPage = ({ onReserve, searchQuery, setSearchQuery, stations }) => {
+            const filteredStations = stations.filter(s => 
+                s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                s.address.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+
+            return (
+                <div className="p-6 pb-24">
+                    <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
+                        <i className="fas fa-charging-station text-green-400"></i> Nearby Stations
+                    </h2>
+                    <div className="relative mb-6">
+                        <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input 
+                            type="text"
+                            placeholder="Search stations by name or location..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-gray-800 border border-gray-700 rounded-xl py-3 pl-12 pr-4 text-white placeholder-gray-400 focus:border-green-400 focus:outline-none"
+                        />
+                    </div>
+                    <div className="grid gap-4">
+                        {filteredStations.map(station => (
+                            <StationCard key={station.id} station={station} onReserve={onReserve} />
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // Battery Page
+        const BatteryPage = ({ battery }) => (
+            <div className="p-6 pb-24">
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+                    <i className="fas fa-battery-full text-green-400"></i> My Battery
+                </h2>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-4">
+                            <div className="w-16 h-24 bg-gray-700 rounded-lg flex items-center justify-center">
+                                <i className="fas fa-battery-full text-3xl text-green-400"></i>
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-semibold">EV Battery Pack</h3>
+                                <p className="text-gray-400">ID: BAT-{battery?.id || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <span className={`px-4 py-2 rounded-full ${battery?.status === 'charged' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                            {battery?.status || 'No Battery'}
+                        </span>
+                    </div>
+                    <div className="mb-4">
+                        <div className="flex justify-between mb-2">
+                            <span className="text-gray-400">Charge Level</span>
+                            <span className="font-semibold">{battery?.chargeLevel || 0}%</span>
+                        </div>
+                        <div className="w-full bg-gray-700 rounded-full h-3">
+                            <div className="bg-gradient-to-r from-green-400 to-green-500 h-3 rounded-full transition-all" style={{ width: `${battery?.chargeLevel || 0}%` }}></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // History Page
+        const HistoryPage = ({ history }) => (
+            <div className="p-6 pb-24">
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+                    <i className="fas fa-history text-green-400"></i> Reservation History
+                </h2>
+                {history.length === 0 ? (
+                    <div className="text-center py-12 text-gray-400">
+                        <i className="fas fa-history text-4xl mb-4"></i>
+                        <p>No reservation history yet</p>
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        {history.map(res => (
+                            <div key={res.id} className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <h3 className="font-semibold">{res.stationName}</h3>
+                                        <p className="text-gray-400 text-sm">{new Date(res.createdAt).toLocaleDateString()}</p>
+                                    </div>
+                                    <span className={`px-3 py-1 rounded-full text-xs ${res.status === 'reserved' ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'}`}>
+                                        {res.status}
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+
+        // Profile Page
+        const ProfilePage = ({ user }) => (
+            <div className="p-6 pb-24">
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+                    <i className="fas fa-user text-green-400"></i> Profile
+                </h2>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <div className="flex items-center gap-4 mb-6">
+                        <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center">
+                            <i className="fas fa-user text-2xl text-green-400"></i>
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-semibold">{user?.name}</h3>
+                            <p className="text-gray-400">{user?.email}</p>
+                        </div>
+                    </div>
+                    <div className="space-y-4">
+                        <div className="flex justify-between items-center py-3 border-b border-gray-700">
+                            <span className="text-gray-400">Email</span>
+                            <span>{user?.email}</span>
+                        </div>
+                        <div className="flex justify-between items-center py-3 border-b border-gray-700">
+                            <span className="text-gray-400">Account Type</span>
+                            <span className="text-green-400 capitalize">{user?.role}</span>
+                        </div>
+                        <div className="flex justify-between items-center py-3">
+                            <span className="text-gray-400">Balance</span>
+                            <span className="text-2xl font-bold text-green-400">${user?.balance || 0}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // Login Page
+        const LoginPage = ({ onLogin }) => {
+            const [email, setEmail] = useState('rider@demo.com');
+            const [password, setPassword] = useState('password123');
+            const [loading, setLoading] = useState(false);
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setLoading(true);
+                await onLogin(email, password);
+                setLoading(false);
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-900 flex items-center justify-center p-6">
+                    <div className="bg-gray-800 rounded-2xl p-8 w-full max-w-md border border-gray-700">
+                        <div className="text-center mb-8">
+                            <i className="fas fa-bolt text-4xl text-green-400 mb-4"></i>
+                            <h1 className="text-3xl font-bold">Spiro<span className="text-green-400">Swap</span></h1>
+                            <p className="text-gray-400 mt-2">Sign in to your account</p>
+                        </div>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <label className="block text-gray-400 mb-2">Email</label>
+                                <input 
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:border-green-400 focus:outline-none"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-gray-400 mb-2">Password</label>
+                                <input 
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:border-green-400 focus:outline-none"
+                                    required
+                                />
+                            </div>
+                            <button 
+                                type="submit"
+                                disabled={loading}
+                                className="w-full bg-green-500 hover:bg-green-600 py-3 rounded-lg font-semibold transition flex justify-center items-center gap-2"
+                            >
+                                {loading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-sign-in-alt"></i>}
+                                Sign In
+                            </button>
+                        </form>
+                        <p className="text-center text-gray-400 mt-6">
+                            Demo: rider@demo.com / password123
+                        </p>
+                    </div>
+                </div>
+            );
+        };
+
+        // Main App
+        const App = () => {
+            const [user, setUser] = useState(null);
+            const [token, setToken] = useState(localStorage.getItem('spiroswap_token'));
+            const [currentPage, setCurrentPage] = useState('stations');
+            const [stations, setStations] = useState([]);
+            const [history, setHistory] = useState([]);
+            const [battery, setBattery] = useState(null);
+            const [toast, setToast] = useState(null);
+            const [searchQuery, setSearchQuery] = useState('');
+
+            useEffect(() => {
+                if (token) {
+                    fetchUser();
+                    fetchStations();
+                    fetchHistory();
+                    fetchBattery();
+                }
+            }, [token]);
+
+            const showToast = (message, type = 'info') => {
+                setToast({ message, type });
+            };
+
+            const handleLogin = async (email, password) => {
+                try {
+                    const res = await fetch(`${API_URL}/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.token) {
+                        localStorage.setItem('spiroswap_token', data.token);
+                        setToken(data.token);
+                        setUser(data.user);
+                        showToast('Login successful!', 'success');
+                    } else {
+                        showToast(data.message || 'Login failed', 'error');
+                    }
+                } catch (err) {
+                    showToast('Connection error. Make sure backend is running on port 3001', 'error');
+                }
+            };
+
+            const handleLogout = () => {
+                localStorage.removeItem('spiroswap_token');
+                setToken(null);
+                setUser(null);
+                setCurrentPage('stations');
+                showToast('Logged out successfully', 'info');
+            };
+
+            const fetchUser = async () => {
+                try {
+                    const res = await fetch(`${API_URL}/user`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        setUser(data);
+                    }
+                } catch (err) {}
+            };
+
+            const fetchStations = async () => {
+                try {
+                    const res = await fetch(`${API_URL}/stations`);
+                    const data = await res.json();
+                    setStations(data);
+                } catch (err) {}
+            };
+
+            const fetchHistory = async () => {
+                try {
+                    const res = await fetch(`${API_URL}/history`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        setHistory(data);
+                    }
+                } catch (err) {}
+            };
+
+            const fetchBattery = async () => {
+                try {
+                    const res = await fetch(`${API_URL}/battery`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        setBattery(data);
+                    }
+                } catch (err) {}
+            };
+
+            const handleReserve = async (station) => {
+                try {
+                    const res = await fetch(`${API_URL}/stations/${station.id}/reserve`, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+                    const data = await res.json();
+                    
+                    if (data.reservation) {
+                        showToast(`Reserved at ${station.name}!`, 'success');
+                        fetchStations();
+                        fetchHistory();
+                    } else {
+                        showToast(data.message || 'Reservation failed', 'error');
+                    }
+                } catch (err) {
+                    showToast('Error making reservation', 'error');
+                }
+            };
+
+            if (!token) {
+                return (
+                    <>
+                        <LoginPage onLogin={handleLogin} />
+                        {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+                    </>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-gray-900">
+                    <Navbar user={user} onLogout={handleLogout} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                    
+                    <main className="pt-20">
+                        {currentPage === 'stations' && (
+                            <StationsPage 
+                                stations={stations} 
+                                onReserve={handleReserve} 
+                                searchQuery={searchQuery}
+                                setSearchQuery={setSearchQuery}
+                            />
+                        )}
+                        {currentPage === 'battery' && <BatteryPage battery={battery} />}
+                        {currentPage === 'history' && <HistoryPage history={history} />}
+                        {currentPage === 'profile' && <ProfilePage user={user} />}
+                    </main>
+
+                    <FooterNav currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                    
+                    {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

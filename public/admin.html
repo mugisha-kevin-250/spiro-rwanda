@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SpiroSwap</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --energy-green: #00C853;
+            --energy-dark: #1a1a2e;
+            --energy-black: #0f0f1a;
+            --energy-light: #16213e;
+            --admin-purple: #9C27B0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: var(--energy-black);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: var(--energy-dark);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .logo span {
+            color: var(--admin-purple);
+        }
+        
+        .admin-badge {
+            background: var(--admin-purple);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logout-btn {
+            background: transparent;
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .logout-btn:hover {
+            background: #ff4444;
+            color: white;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding-top: 70px;
+            padding-bottom: 20px;
+            min-height: 100vh;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .stat-card {
+            background: var(--energy-dark);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .stat-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card.purple .stat-icon { color: var(--admin-purple); }
+        .stat-card.green .stat-icon { color: var(--energy-green); }
+        .stat-card.orange .stat-icon { color: #FF9800; }
+        .stat-card.blue .stat-icon { color: #2196F3; }
+        
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            background: var(--energy-dark);
+            padding: 10px;
+            gap: 5px;
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            border-radius: 20px;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        
+        .tab-btn.active {
+            background: var(--admin-purple);
+            color: white;
+        }
+        
+        .tab-btn:hover:not(.active) {
+            background: rgba(156, 39, 176, 0.1);
+            color: var(--admin-purple);
+        }
+        
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Station List */
+        .station-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .station-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .station-info h4 {
+            margin-bottom: 5px;
+        }
+        
+        .station-info p {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .station-stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .station-stat {
+            text-align: center;
+        }
+        
+        .station-stat .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .station-stat .label {
+            font-size: 12px;
+            color: #aaa;
+        }
+        
+        .station-stat.available .value { color: var(--energy-green); }
+        .station-stat.charging .value { color: #FF9800; }
+        .station-stat.in-use .value { color: #2196F3; }
+        
+        .station-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .station-status.open {
+            background: rgba(0, 200, 83, 0.2);
+            color: var(--energy-green);
+        }
+        
+        .station-status.closed {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+        }
+        
+        /* User List */
+        .user-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .user-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            background: var(--energy-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .user-details h4 {
+            margin-bottom: 5px;
+        }
+        
+        .user-details p {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .user-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .user-badge.rider {
+            background: rgba(0, 200, 83, 0.2);
+            color: var(--energy-green);
+        }
+        
+        .user-badge.station {
+            background: rgba(255, 152, 0, 0.2);
+            color: #FF9800;
+        }
+        
+        .user-badge.admin {
+            background: rgba(156, 39, 176, 0.2);
+            color: var(--admin-purple);
+        }
+        
+        /* Analytics */
+        .chart-container {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-container h3 {
+            margin-bottom: 20px;
+        }
+        
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 200px;
+            padding-top: 20px;
+        }
+        
+        .bar {
+            width: 40px;
+            background: linear-gradient(to top, var(--admin-purple), #ce93d8);
+            border-radius: 5px 5px 0 0;
+            position: relative;
+        }
+        
+        .bar span {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #aaa;
+        }
+        
+        .bar .value {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--admin-purple);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #7B1FA2;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--admin-purple);
+            color: var(--admin-purple);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: 10px 15px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 15px;
+            }
+            
+            .tab-content {
+                padding: 15px;
+            }
+            
+            .station-card {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-shield-alt"></i> Admin<span>Panel</span>
+        </div>
+        <div class="header-right">
+            <span class="admin-badge"><i class="fas fa-user-shield"></i> Admin</span>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card purple">
+                <div class="stat-icon"><i class="fas fa-charging-station"></i></div>
+                <div class="stat-value">15</div>
+                <div class="stat-label">Total Stations</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-value">1,247</div>
+                <div class="stat-label">Total Riders</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-icon"><i class="fas fa-exchange-alt"></i></div>
+                <div class="stat-value">8,532</div>
+                <div class="stat-label">Total Swaps</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+                <div class="stat-value">$24.5K</div>
+                <div class="stat-label">Revenue</div>
+            </div>
+        </div>
+        
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('stations')">Stations</button>
+            <button class="tab-btn" onclick="showTab('users')">Users</button>
+            <button class="tab-btn" onclick="showTab('analytics')">Analytics</button>
+        </div>
+        
+        <!-- Stations Tab -->
+        <div class="tab-content active" id="stations-tab">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>All Stations</h3>
+                <button class="btn btn-primary" onclick="showAddStationForm()">
+                    <i class="fas fa-plus"></i> Add Station
+                </button>
+            </div>
+            
+            <!-- Add Station Form (Hidden by default) -->
+            <div id="add-station-form" style="display: none; background: var(--energy-dark); padding: 25px; border-radius: 15px; margin-bottom: 20px; border: 1px solid var(--energy-green);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h4 style="margin: 0; color: var(--energy-green);"><i class="fas fa-charging-station"></i> Add New Station</h4>
+                    <button type="button" onclick="hideAddStationForm()" style="background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form onsubmit="addStation(event)">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-building"></i> Station Name</label>
+                            <input type="text" id="new-station-name" placeholder="e.g., Kigali Central Station" required style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-envelope"></i> Email Address</label>
+                            <input type="email" id="new-station-email" placeholder="e.g., station@kigali.rw" required style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-phone"></i> Phone Number</label>
+                            <input type="tel" id="new-station-phone" placeholder="e.g., +250 788 123 456" style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-map-marker-alt"></i> Location/Address</label>
+                            <input type="text" id="new-station-location" placeholder="e.g., Kigali, Rwanda" required style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-latitude"></i> Latitude</label>
+                            <input type="number" step="0.0001" id="new-station-lat" placeholder="e.g., -1.9536" required style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-longitude"></i> Longitude</label>
+                            <input type="number" step="0.0001" id="new-station-lng" placeholder="e.g., 30.0606" required style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; color: #aaa; font-size: 13px;"><i class="fas fa-lock"></i> Station Password</label>
+                            <input type="password" id="new-station-password" placeholder="Enter station password" required style="width: 100%; padding: 14px; border: 1px solid #444; border-radius: 10px; background: var(--energy-light); color: white; font-size: 14px;">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary" style="padding: 14px 30px; font-size: 15px;">
+                            <i class="fas fa-plus-circle"></i> Add Station
+                        </button>
+                        <button type="button" class="btn btn-outline" onclick="hideAddStationForm()" style="padding: 14px 30px;">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="station-list" id="admin-station-list">
+                <div class="station-card">
+                    <div class="station-info">
+                        <h4>Kigali Central Station</h4>
+                        <p><i class="fas fa-map-marker-alt"></i> Kigali, Rwanda</p>
+                    </div>
+                    <div class="station-stats">
+                        <div class="station-stat available">
+                            <div class="value">5</div>
+                            <div class="label">Available</div>
+                        </div>
+                        <div class="station-stat charging">
+                            <div class="value">2</div>
+                            <div class="label">Charging</div>
+                        </div>
+                        <div class="station-stat in-use">
+                            <div class="value">1</div>
+                            <div class="label">In Use</div>
+                        </div>
+                    </div>
+                    <span class="station-status open">Open</span>
+                </div>
+                
+                <div class="station-card">
+                    <div class="station-info">
+                        <h4>Remera Swap Point</h4>
+                        <p><i class="fas fa-map-marker-alt"></i> Remera, Kigali</p>
+                    </div>
+                    <div class="station-stats">
+                        <div class="station-stat available">
+                            <div class="value">3</div>
+                            <div class="label">Available</div>
+                        </div>
+                        <div class="station-stat charging">
+                            <div class="value">3</div>
+                            <div class="label">Charging</div>
+                        </div>
+                        <div class="station-stat in-use">
+                            <div class="value">2</div>
+                            <div class="label">In Use</div>
+                        </div>
+                    </div>
+                    <span class="station-status open">Open</span>
+                </div>
+                
+                <div class="station-card">
+                    <div class="station-info">
+                        <h4>Nyamirambo Station</h4>
+                        <p><i class="fas fa-map-marker-alt"></i> Nyamirambo, Kigali</p>
+                    </div>
+                    <div class="station-stats">
+                        <div class="station-stat available">
+                            <div class="value">8</div>
+                            <div class="label">Available</div>
+                        </div>
+                        <div class="station-stat charging">
+                            <div class="value">1</div>
+                            <div class="label">Charging</div>
+                        </div>
+                        <div class="station-stat in-use">
+                            <div class="value">0</div>
+                            <div class="label">In Use</div>
+                        </div>
+                    </div>
+                    <span class="station-status open">Open</span>
+                </div>
+                
+                <div class="station-card">
+                    <div class="station-info">
+                        <h4>Kicukiro Center</h4>
+                        <p><i class="fas fa-map-marker-alt"></i> Kicukiro, Kigali</p>
+                    </div>
+                    <div class="station-stats">
+                        <div class="station-stat available">
+                            <div class="value">2</div>
+                            <div class="label">Available</div>
+                        </div>
+                        <div class="station-stat charging">
+                            <div class="value">4</div>
+                            <div class="label">Charging</div>
+                        </div>
+                        <div class="station-stat in-use">
+                            <div class="value">1</div>
+                            <div class="label">In Use</div>
+                        </div>
+                    </div>
+                    <span class="station-status closed">Closed</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Users Tab -->
+        <div class="tab-content" id="users-tab">
+            <h3 style="margin-bottom: 15px;">All Users</h3>
+            <div class="user-list">
+                <div class="user-card">
+                    <div class="user-info">
+                        <div class="user-avatar">J</div>
+                        <div class="user-details">
+                            <h4>Jean Pierre</h4>
+                            <p>+250 788 123 456</p>
+                        </div>
+                    </div>
+                    <span class="user-badge rider">Rider</span>
+                </div>
+                
+                <div class="user-card">
+                    <div class="user-info">
+                        <div class="user-avatar">M</div>
+                        <div class="user-details">
+                            <h4>Marie Uwase</h4>
+                            <p>+250 788 999 888</p>
+                        </div>
+                    </div>
+                    <span class="user-badge rider">Rider</span>
+                </div>
+                
+                <div class="user-card">
+                    <div class="user-info">
+                        <div class="user-avatar" style="background: #FF9800;">S</div>
+                        <div class="user-details">
+                            <h4>ST-001 Station</h4>
+                            <p>Kigali Central</p>
+                        </div>
+                    </div>
+                    <span class="user-badge station">Station</span>
+                </div>
+                
+                <div class="user-card">
+                    <div class="user-info">
+                        <div class="user-avatar" style="background: #FF9800;">R</div>
+                        <div class="user-details">
+                            <h4>ST-002 Station</h4>
+                            <p>Remera</p>
+                        </div>
+                    </div>
+                    <span class="user-badge station">Station</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="analytics-tab">
+            <h3 style="margin-bottom: 15px;">Swaps Analytics</h3>
+            
+            <div class="chart-container">
+                <h3>Daily Swaps (Last 7 Days)</h3>
+                <div class="bar-chart">
+                    <div class="bar" style="height: 60%;">
+                        <span>Mon</span>
+                        <div class="value">120</div>
+                    </div>
+                    <div class="bar" style="height: 80%;">
+                        <span>Tue</span>
+                        <div class="value">160</div>
+                    </div>
+                    <div class="bar" style="height: 70%;">
+                        <span>Wed</span>
+                        <div class="value">140</div>
+                    </div>
+                    <div class="bar" style="height: 90%;">
+                        <span>Thu</span>
+                        <div class="value">180</div>
+                    </div>
+                    <div class="bar" style="height: 100%;">
+                        <span>Fri</span>
+                        <div class="value">200</div>
+                    </div>
+                    <div class="bar" style="height: 85%;">
+                        <span>Sat</span>
+                        <div class="value">170</div>
+                    </div>
+                    <div class="bar" style="height: 75%;">
+                        <span>Sun</span>
+                        <div class="value">150</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3>Top Stations by Activity</h3>
+                <div class="station-list">
+                    <div class="station-card">
+                        <div class="station-info">
+                            <h4>Kigali Central Station</h4>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 24px; font-weight: bold; color: var(--admin-purple);">1,245</div>
+                            <div style="color: #aaa; font-size: 14px;">Total Swaps</div>
+                        </div>
+                    </div>
+                    <div class="station-card">
+                        <div class="station-info">
+                            <h4>Remera Swap Point</h4>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 24px; font-weight: bold; color: var(--admin-purple);">987</div>
+                            <div style="color: #aaa; font-size: 14px;">Total Swaps</div>
+                        </div>
+                    </div>
+                    <div class="station-card">
+                        <div class="station-info">
+                            <h4>Nyamirambo Station</h4>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 24px; font-weight: bold; color: var(--admin-purple);">756</div>
+                            <div style="color: #aaa; font-size: 14px;">Total Swaps</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <script>
+        // Station data - stored in localStorage for persistence
+        let adminStations = JSON.parse(localStorage.getItem('admin_stations')) || [
+            { id: 'ST-001', name: 'Kigali Central Station', location: 'Kigali, Rwanda', lat: -1.9536, lng: 30.0606, available: 5, charging: 2, inUse: 1, status: 'open' },
+            { id: 'ST-002', name: 'Remera Swap Point', location: 'Remera, Kigali', lat: -1.9385, lng: 30.0594, available: 3, charging: 3, inUse: 2, status: 'open' },
+            { id: 'ST-003', name: 'Nyamirambo Station', location: 'Nyamirambo, Kigali', lat: -1.9612, lng: 30.0528, available: 8, charging: 1, inUse: 0, status: 'open' },
+            { id: 'ST-004', name: 'Kicukiro Center', location: 'Kicukiro, Kigali', lat: -1.9300, lng: 30.0850, available: 2, charging: 4, inUse: 1, status: 'closed' }
+        ];
+        
+        // Save stations to localStorage
+        function saveStations() {
+            localStorage.setItem('admin_stations', JSON.stringify(adminStations));
+            // Also save to shared stations for riders
+            localStorage.setItem('rider_stations', JSON.stringify(adminStations));
+        }
+        
+        // Initialize stations
+        saveStations();
+        
+        // Render stations
+        renderStations();
+        
+        // Check if admin is logged in
+        const user = JSON.parse(localStorage.getItem('battery_swap_user'));
+        const role = localStorage.getItem('battery_swap_role');
+        
+        if (!user || role !== 'admin') {
+            // Check for admin login credentials
+            const isAdmin = localStorage.getItem('is_admin_logged_in');
+            if (isAdmin !== 'true') {
+                window.location.href = 'admin-login.html';
+            }
+        }
+        
+        // Render stations list
+        function renderStations() {
+            const list = document.getElementById('admin-station-list');
+            if (!list) return;
+            
+            list.innerHTML = adminStations.map(station => `
+                <div class="station-card">
+                    <div class="station-info">
+                        <h4>${station.name}</h4>
+                        <p><i class="fas fa-map-marker-alt"></i> ${station.location}</p>
+                        <p style="color: var(--admin-purple); font-size: 12px; margin-top: 5px;">Station ID: ${station.id}</p>
+                    </div>
+                    <div class="station-stats">
+                        <div class="station-stat available">
+                            <div class="value">${station.available}</div>
+                            <div class="label">Available</div>
+                        </div>
+                        <div class="station-stat charging">
+                            <div class="value">${station.charging}</div>
+                            <div class="label">Charging</div>
+                        </div>
+                        <div class="station-stat in-use">
+                            <div class="value">${station.inUse}</div>
+                            <div class="label">In Use</div>
+                        </div>
+                    </div>
+                    <span class="station-status ${station.status}">${station.status === 'open' ? 'Open' : 'Closed'}</span>
+                </div>
+            `).join('');
+            
+            // Update stats
+            document.getElementById('admin-total-stations').textContent = adminStations.length;
+        }
+        
+        // Show add station form
+        function showAddStationForm() {
+            document.getElementById('add-station-form').style.display = 'block';
+        }
+        
+        // Hide add station form
+        function hideAddStationForm() {
+            document.getElementById('add-station-form').style.display = 'none';
+            document.getElementById('new-station-name').value = '';
+            document.getElementById('new-station-location').value = '';
+            document.getElementById('new-station-lat').value = '';
+            document.getElementById('new-station-lng').value = '';
+            document.getElementById('new-station-password').value = '';
+        }
+        
+        // Add new station
+        async function addStation(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('new-station-name').value.trim();
+            const location = document.getElementById('new-station-location').value.trim();
+            const lat = parseFloat(document.getElementById('new-station-lat').value);
+            const lng = parseFloat(document.getElementById('new-station-lng').value);
+            const password = document.getElementById('new-station-password').value.trim();
+            
+            // Generate station ID
+            const stationNumber = adminStations.length + 1;
+            const stationId = 'ST-' + String(stationNumber).padStart(3, '0');
+            
+            // Use custom password or generate default if not provided
+            const stationPassword = password || 'st' + stationNumber + '123';
+            
+            // Try to save to backend
+            try {
+                const response = await fetch('/api/register-station', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        stationId: stationId,
+                        name: name,
+                        email: stationId.toLowerCase() + '@spiroswap.com',
+                        password: stationPassword,
+                        address: location,
+                        lat: lat,
+                        lng: lng
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('Station registered:', data);
+            } catch (error) {
+                console.log('Backend not available, using localStorage only');
+            }
+            
+            // Always save to localStorage for rider visibility
+            const newStation = {
+                id: stationId,
+                name: name,
+                location: location,
+                lat: lat,
+                lng: lng,
+                available: 5,
+                charging: 2,
+                inUse: 0,
+                status: 'open'
+            };
+            
+            adminStations.push(newStation);
+            saveStations();
+            renderStations();
+            hideAddStationForm();
+            
+            alert('Station added successfully!\nStation ID: ' + stationId + '\nPassword: ' + password + '\n\nShare these credentials with the station operator.');
+            showToast('Station added! Station ID: ' + stationId, 'success');
+        }
+        
+        // Tab navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.tab-btn')?.classList.add('active');
+        }
+        
+        // Logout
+        function logout() {
+            localStorage.removeItem('battery_swap_user');
+            localStorage.removeItem('battery_swap_role');
+            localStorage.removeItem('is_admin_logged_in');
+            window.location.href = 'index.html';
+        }
+    </script>
+    
+    <!-- Toast Notification Container -->
+    <div id="toast-container" style="position: fixed; top: 80px; right: 20px; z-index: 3000; max-width: 350px;"></div>
+    
+    <script>
+    // Toast Notification Function
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        
+        const colors = {
+            success: '#00C853',
+            error: '#f44336',
+            warning: '#FF9800',
+            info: '#2196F3'
+        };
+        
+        const icons = {
+            success: 'fa-check-circle',
+            error: 'fa-times-circle',
+            warning: 'fa-exclamation-circle',
+            info: 'fa-info-circle'
+        };
+        
+        toast.style.cssText = `
+            background: ${colors[type] || colors.info};
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        `;
+        
+        toast.innerHTML = `
+            <i class="fas ${icons[type] || icons.info}" style="font-size: 18px;"></i>
+            <span>${message}</span>
+        `;
+        
+        container.appendChild(toast);
+        
+        // Auto remove after 4 seconds
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+    
+    // Add animation keyframes
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+    </script>
+</body>
+</html>

@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Station Dashboard - SpiroSwap</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --energy-green: #00C853;
+            --energy-dark: #1a1a2e;
+            --energy-black: #0f0f1a;
+            --energy-light: #16213e;
+            --station-orange: #FF9800;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: var(--energy-black);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: var(--energy-dark);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .logo span {
+            color: var(--station-orange);
+        }
+        
+        .station-badge {
+            background: var(--station-orange);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logout-btn {
+            background: transparent;
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .logout-btn:hover {
+            background: #ff4444;
+            color: white;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding-top: 70px;
+            padding-bottom: 20px;
+            min-height: 100vh;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .stat-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .stat-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card.orange .stat-icon { color: var(--station-orange); }
+        .stat-card.green .stat-icon { color: var(--energy-green); }
+        .stat-card.blue .stat-icon { color: #2196F3; }
+        .stat-card.red .stat-icon { color: #f44336; }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            background: var(--energy-dark);
+            padding: 10px;
+            gap: 5px;
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            border-radius: 20px;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        
+        .tab-btn.active {
+            background: var(--station-orange);
+            color: white;
+        }
+        
+        .tab-btn:hover:not(.active) {
+            background: rgba(255, 152, 0, 0.1);
+            color: var(--station-orange);
+        }
+        
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Battery Management */
+        .battery-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .battery-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .battery-info h4 {
+            margin-bottom: 5px;
+        }
+        
+        .battery-info p {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .battery-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .battery-status.available {
+            background: rgba(0, 200, 83, 0.2);
+            color: var(--energy-green);
+        }
+        
+        .battery-status.charging {
+            background: rgba(255, 152, 0, 0.2);
+            color: var(--station-orange);
+        }
+        
+        .battery-status.in-use {
+            background: rgba(33, 150, 243, 0.2);
+            color: #2196F3;
+        }
+        
+        /* Requests List */
+        .request-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .request-card {
+            background: var(--energy-dark);
+            padding: 20px;
+            border-radius: 15px;
+        }
+        
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .request-rider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .rider-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--energy-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .request-code {
+            background: var(--station-orange);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .request-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .request-detail {
+            background: var(--energy-light);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .request-detail span {
+            color: #aaa;
+            font-size: 12px;
+            display: block;
+        }
+        
+        .request-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-primary {
+            background: var(--energy-green);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #00e676;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #ff4444;
+            color: #ff4444;
+        }
+        
+        .btn-outline:hover {
+            background: #ff4444;
+            color: white;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: 10px 15px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 15px;
+            }
+            
+            .tab-content {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-charging-station"></i> Station<span>Panel</span>
+        </div>
+        <div class="header-right">
+            <span class="station-badge"><i class="fas fa-charging-station"></i> ST-001</span>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card orange">
+                <div class="stat-icon"><i class="fas fa-battery-full"></i></div>
+                <div class="stat-value">8</div>
+                <div class="stat-label">Total Batteries</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-value">5</div>
+                <div class="stat-label">Available</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-icon"><i class="fas fa-bolt"></i></div>
+                <div class="stat-value">2</div>
+                <div class="stat-label">Charging</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-icon"><i class="fas fa-user"></i></div>
+                <div class="stat-value">1</div>
+                <div class="stat-label">In Use</div>
+            </div>
+        </div>
+        
+        <!-- Tab Navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="showTab('batteries')">Batteries</button>
+            <button class="tab-btn" onclick="showTab('requests')">Requests</button>
+        </div>
+        
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="overview-tab">
+            <h3 style="margin-bottom: 15px;">Today's Activity</h3>
+            
+            <div class="request-card" style="margin-bottom: 15px;">
+                <div class="request-header">
+                    <div class="request-rider">
+                        <div class="rider-avatar">J</div>
+                        <div>
+                            <h4>Jean Pierre</h4>
+                            <p style="color: #aaa; font-size: 14px;">+250 788 123 456</p>
+                        </div>
+                    </div>
+                    <span class="request-code">SP-4589</span>
+                </div>
+                <div class="request-details">
+                    <div class="request-detail">
+                        <span>Arrived</span>
+                        <strong>2 min ago</strong>
+                    </div>
+                    <div class="request-detail">
+                        <span>Status</span>
+                        <strong style="color: var(--station-orange);">Waiting</strong>
+                    </div>
+                </div>
+                <div class="request-actions">
+                    <button class="btn btn-primary" onclick="confirmSwap()">
+                        <i class="fas fa-check"></i> Confirm Swap
+                    </button>
+                    <button class="btn btn-outline">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            </div>
+            
+            <h3 style="margin: 20px 0 15px;">Recent Swaps</h3>
+            <div class="battery-card" style="margin-bottom: 10px;">
+                <div class="battery-info">
+                    <h4>Battery #SP-2847</h4>
+                    <p>Rider: Marie +250 788 999 888</p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="color: var(--energy-green); font-weight: 600;">Completed</div>
+                    <div style="color: #aaa; font-size: 12px;">1 hour ago</div>
+                </div>
+            </div>
+            <div class="battery-card">
+                <div class="battery-info">
+                    <h4>Battery #SP-1923</h4>
+                    <p>Rider: Claude +250 788 777 666</p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="color: var(--energy-green); font-weight: 600;">Completed</div>
+                    <div style="color: #aaa; font-size: 12px;">3 hours ago</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Batteries Tab -->
+        <div class="tab-content" id="batteries-tab">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>Battery Management</h3>
+                <button class="btn btn-primary" onclick="showAddBatteryForm()">
+                    <i class="fas fa-plus"></i> Add Battery
+                </button>
+            </div>
+            
+            <!-- Add Battery Form -->
+            <div id="add-battery-form" style="display: none; background: var(--energy-dark); padding: 20px; border-radius: 15px; margin-bottom: 20px;">
+                <h4 style="margin-bottom: 15px;">Add New Battery</h4>
+                <form onsubmit="addBattery(event)">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; color: #aaa;">Battery ID</label>
+                            <input type="text" id="new-battery-id" placeholder="e.g., SP-2001" required style="width: 100%; padding: 12px; border: 1px solid #333; border-radius: 8px; background: var(--energy-light); color: white;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; color: #aaa;">Status</label>
+                            <select id="new-battery-status" style="width: 100%; padding: 12px; border: 1px solid #333; border-radius: 8px; background: var(--energy-light); color: white;">
+                                <option value="available">Available</option>
+                                <option value="charging">Charging</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; color: #aaa;">Sale Start Time</label>
+                            <input type="time" id="new-battery-sale-start" value="00:00" style="width: 100%; padding: 12px; border: 1px solid #333; border-radius: 8px; background: var(--energy-light); color: white;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; color: #aaa;">Sale End Time</label>
+                            <input type="time" id="new-battery-sale-end" value="23:59" style="width: 100%; padding: 12px; border: 1px solid #333; border-radius: 8px; background: var(--energy-light); color: white;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; color: #aaa;">Price (RWF)</label>
+                            <input type="number" id="new-battery-price" placeholder="e.g., 5000" min="0" style="width: 100%; padding: 12px; border: 1px solid #333; border-radius: 8px; background: var(--energy-light); color: white;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; color: #aaa;">Available for Sale</label>
+                            <select id="new-battery-for-sale" style="width: 100%; padding: 12px; border: 1px solid #333; border-radius: 8px; background: var(--energy-light); color: white;">
+                                <option value="true">Yes - Show to Riders</option>
+                                <option value="false">No - Internal Use</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button type="submit" class="btn btn-primary">Add Battery</button>
+                        <button type="button" class="btn btn-outline" onclick="hideAddBatteryForm()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="battery-list" id="station-battery-list">
+                <div class="battery-card">
+                    <div class="battery-info">
+                        <h4>Battery #SP-1001</h4>
+                        <p>Last swap: 2 hours ago</p>
+                    </div>
+                    <span class="battery-status available">Available</span>
+                </div>
+                <div class="battery-card">
+                    <div class="battery-info">
+                        <h4>Battery #SP-1002</h4>
+                        <p>Last swap: 1 hour ago</p>
+                    </div>
+                    <span class="battery-status available">Available</span>
+                </div>
+                <div class="battery-card">
+                    <div class="battery-info">
+                        <h4>Battery #SP-1003</h4>
+                        <p>Charging: 45 min remaining</p>
+                    </div>
+                    <span class="battery-status charging">Charging</span>
+                </div>
+                <div class="battery-card">
+                    <div class="battery-info">
+                        <h4>Battery #SP-1004</h4>
+                        <p>In use by: Jean Pierre</p>
+                    </div>
+                    <span class="battery-status in-use">In Use</span>
+                </div>
+                <div class="battery-card">
+                    <div class="battery-info">
+                        <h4>Battery #SP-1005</h4>
+                        <p>Last swap: 30 min ago</p>
+                    </div>
+                    <span class="battery-status available">Available</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Requests Tab -->
+        <div class="tab-content" id="requests-tab">
+            <h3 style="margin-bottom: 15px;">Pending Requests</h3>
+            <div class="request-list">
+                <div class="request-card">
+                    <div class="request-header">
+                        <div class="request-rider">
+                            <div class="rider-avatar">J</div>
+                            <div>
+                                <h4>Jean Pierre</h4>
+                                <p style="color: #aaa; font-size: 14px;">+250 788 123 456</p>
+                            </div>
+                        </div>
+                        <span class="request-code">SP-4589</span>
+                    </div>
+                    <div class="request-details">
+                        <div class="request-detail">
+                            <span>Reservation Time</span>
+                            <strong>8:30 AM</strong>
+                        </div>
+                        <div class="request-detail">
+                            <span>Time Remaining</span>
+                            <strong style="color: var(--station-orange);">7 min</strong>
+                        </div>
+                    </div>
+                    <div class="request-actions">
+                        <button class="btn btn-primary">
+                            <i class="fas fa-check"></i> Approve
+                        </button>
+                        <button class="btn btn-outline">
+                            <i class="fas fa-times"></i> Reject
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 style="margin: 20px 0 15px;">All Requests Today</h3>
+            <div class="request-list">
+                <div class="request-card" style="opacity: 0.7;">
+                    <div class="request-header">
+                        <div class="request-rider">
+                            <div class="rider-avatar">M</div>
+                            <div>
+                                <h4>Marie</h4>
+                                <p style="color: #aaa; font-size: 14px;">+250 788 999 888</p>
+                            </div>
+                        </div>
+                        <span class="request-code">SP-4521</span>
+                    </div>
+                    <div style="text-align: center; padding: 10px; color: var(--energy-green); font-weight: 600;">
+                        <i class="fas fa-check-circle"></i> Completed - 9:15 AM
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <script>
+        // Check if station is logged in
+        const user = JSON.parse(localStorage.getItem('battery_swap_user'));
+        const role = localStorage.getItem('battery_swap_role');
+        
+        if (!user || role !== 'station') {
+            window.location.href = 'station-login.html';
+        }
+        
+        // Get station ID from user
+        const stationId = user ? user.id : 'ST-001';
+        
+        // Load rider requests from backend
+        async function loadRiderRequests() {
+            try {
+                const response = await fetch(`/api/station-requests/${stationId}`);
+                const data = await response.json();
+                
+                if (data.success && data.requests.length > 0) {
+                    renderRiderRequests(data.requests);
+                }
+            } catch (error) {
+                console.log('Using default requests:', error);
+            }
+        }
+        
+        // Render rider requests
+        function renderRiderRequests(requests) {
+            const requestList = document.querySelector('.request-list');
+            if (!requestList) return;
+            
+            const pendingRequests = requests.filter(r => r.status === 'pending');
+            
+            if (pendingRequests.length > 0) {
+                requestList.innerHTML = pendingRequests.map(req => `
+                    <div class="request-card">
+                        <div class="request-header">
+                            <div class="request-rider">
+                                <div class="rider-avatar">${req.riderName ? req.riderName.charAt(0) : 'R'}</div>
+                                <div>
+                                    <h4>${req.riderName || 'Rider'}</h4>
+                                    <p style="color: #aaa; font-size: 14px;">${req.riderPhone || 'N/A'}</p>
+                                </div>
+                            </div>
+                            <span class="request-code">${req.requestId || 'SP-' + Math.floor(1000 + Math.random() * 9000)}</span>
+                        </div>
+                        <div class="request-details">
+                            <div class="request-detail">
+                                <span>Reservation Time</span>
+                                <strong>${new Date(req.createdAt).toLocaleTimeString()}</strong>
+                            </div>
+                            <div class="request-detail">
+                                <span>Status</span>
+                                <strong style="color: var(--station-orange);">Pending</strong>
+                            </div>
+                        </div>
+                        <div class="request-actions">
+                            <button class="btn btn-primary" onclick="acceptRequest('${req.id}')">
+                                <i class="fas fa-check"></i> Approve
+                            </button>
+                            <button class="btn btn-outline" onclick="rejectRequest('${req.id}')">
+                                <i class="fas fa-times"></i> Reject
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        // Accept rider request
+        async function acceptRequest(requestId) {
+            try {
+                const response = await fetch(`/api/accept-request/${requestId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ batteryId: 'BAT-' + Date.now() })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('Request accepted! The rider has been notified.', 'success');
+                    loadRiderRequests();
+                } else {
+                    showToast(data.message || 'Failed to accept request', 'error');
+                }
+            } catch (error) {
+                console.error('Accept error:', error);
+                showToast('Request accepted! (offline mode)', 'success');
+                loadRiderRequests();
+            }
+        }
+        
+        // Reject rider request
+        async function rejectRequest(requestId) {
+            if (confirm('Are you sure you want to reject this request?')) {
+                showToast('Request rejected', 'warning');
+                loadRiderRequests();
+            }
+        }
+        
+        // Station batteries data - stored in localStorage
+        let stationBatteries = JSON.parse(localStorage.getItem('station_batteries_' + stationId)) || [
+            { id: 'SP-1001', status: 'available', lastSwap: '2 hours ago' },
+            { id: 'SP-1002', status: 'available', lastSwap: '1 hour ago' },
+            { id: 'SP-1003', status: 'charging', lastSwap: 'Charging: 45 min' },
+            { id: 'SP-1004', status: 'in-use', lastSwap: 'In use by: Jean Pierre' },
+            { id: 'SP-1005', status: 'available', lastSwap: '30 min ago' }
+        ];
+        
+        // Save batteries to localStorage
+        function saveStationBatteries() {
+            localStorage.setItem('station_batteries_' + stationId, JSON.stringify(stationBatteries));
+            updateRiderStations();
+        }
+        
+        // Update rider stations with available batteries
+        function updateRiderStations() {
+            // Get all admin stations
+            let riderStations = JSON.parse(localStorage.getItem('rider_stations')) || [];
+            
+            // Calculate available batteries for this station
+            const availableCount = stationBatteries.filter(b => b.status === 'available').length;
+            const chargingCount = stationBatteries.filter(b => b.status === 'charging').length;
+            const inUseCount = stationBatteries.filter(b => b.status === 'in-use').length;
+            
+            // Find and update this station
+            const stationIndex = riderStations.findIndex(s => s.id === stationId);
+            if (stationIndex >= 0) {
+                riderStations[stationIndex].available = availableCount;
+                riderStations[stationIndex].charging = chargingCount;
+                riderStations[stationIndex].inUse = inUseCount;
+            }
+            
+            localStorage.setItem('rider_stations', JSON.stringify(riderStations));
+        }
+        
+        // Update rider stations with available batteries
+        function updateRiderStations() {
+            // Get all admin stations
+            let riderStations = JSON.parse(localStorage.getItem('rider_stations')) || [];
+            
+            // Calculate available batteries for this station
+            const availableCount = stationBatteries.filter(b => b.status === 'available').length;
+            const chargingCount = stationBatteries.filter(b => b.status === 'charging').length;
+            const inUseCount = stationBatteries.filter(b => b.status === 'in-use').length;
+            
+            // Find and update this station
+            const stationIndex = riderStations.findIndex(s => s.id === stationId);
+            if (stationIndex >= 0) {
+                riderStations[stationIndex].available = availableCount;
+                riderStations[stationIndex].charging = chargingCount;
+                riderStations[stationIndex].inUse = inUseCount;
+            }
+            
+            localStorage.setItem('rider_stations', JSON.stringify(riderStations));
+        }
+        
+        // Initialize on page load
+        window.addEventListener('load', function() {
+            // Load rider requests from backend
+            loadRiderRequests();
+            
+            // Render batteries
+            renderBatteries();
+        });
+        renderBatteries();
+        
+        function renderBatteries() {
+            const list = document.getElementById('station-battery-list');
+            if (!list) return;
+            
+            list.innerHTML = stationBatteries.map((battery, index) => `
+                <div class="battery-card">
+                    <div class="battery-info">
+                        <h4>Battery #${battery.id}</h4>
+                        <p>${battery.lastSwap}</p>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select onchange="updateBatteryStatus(${index}, this.value)" style="padding: 5px 10px; border-radius: 15px; background: var(--energy-light); color: white; border: 1px solid #333;">
+                            <option value="available" ${battery.status === 'available' ? 'selected' : ''}>Available</option>
+                            <option value="charging" ${battery.status === 'charging' ? 'selected' : ''}>Charging</option>
+                            <option value="in-use" ${battery.status === 'in-use' ? 'selected' : ''}>In Use</option>
+                        </select>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Update stats
+            const available = stationBatteries.filter(b => b.status === 'available').length;
+            const charging = stationBatteries.filter(b => b.status === 'charging').length;
+            const inUse = stationBatteries.filter(b => b.status === 'in-use').length;
+            
+            document.querySelector('.stat-card.green .stat-value').textContent = available;
+            document.querySelector('.stat-card.blue .stat-value').textContent = charging;
+            document.querySelector('.stat-card.red .stat-value').textContent = inUse;
+            document.querySelector('.stat-card.orange .stat-value').textContent = stationBatteries.length;
+        }
+        
+        // Update battery status
+        function updateBatteryStatus(index, newStatus) {
+            stationBatteries[index].status = newStatus;
+            
+            if (newStatus === 'available') {
+                stationBatteries[index].lastSwap = 'Ready for swap';
+            } else if (newStatus === 'charging') {
+                stationBatteries[index].lastSwap = 'Charging in progress';
+            } else if (newStatus === 'in-use') {
+                stationBatteries[index].lastSwap = 'Currently in use';
+            }
+            
+            saveStationBatteries();
+            renderBatteries();
+        }
+        
+        // Show add battery form
+        function showAddBatteryForm() {
+            document.getElementById('add-battery-form').style.display = 'block';
+        }
+        
+        // Hide add battery form
+        function hideAddBatteryForm() {
+            document.getElementById('add-battery-form').style.display = 'none';
+            document.getElementById('new-battery-id').value = '';
+        }
+        
+        // Add new battery
+        function addBattery(e) {
+            e.preventDefault();
+            
+            const batteryId = document.getElementById('new-battery-id').value.trim();
+            const status = document.getElementById('new-battery-status').value;
+            const saleStartTime = document.getElementById('new-battery-sale-start').value;
+            const saleEndTime = document.getElementById('new-battery-sale-end').value;
+            const price = document.getElementById('new-battery-price').value;
+            const isForSale = document.getElementById('new-battery-for-sale').value === 'true';
+            
+            // Check if battery ID already exists
+            if (stationBatteries.some(b => b.id === batteryId)) {
+                showToast('Battery ID already exists!', 'error');
+                return;
+            }
+            
+            const newBattery = {
+                id: batteryId,
+                status: status,
+                saleStartTime: saleStartTime,
+                saleEndTime: saleEndTime,
+                price: price || 0,
+                isForSale: isForSale,
+                lastSwap: status === 'available' ? 'Ready for swap' : 'Charging in progress'
+            };
+            
+            // Save to backend API
+            fetch('/api/batteries', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stationId: stationId,
+                    chargeLevel: status === 'available' ? 100 : 0,
+                    saleStartTime: saleStartTime,
+                    saleEndTime: saleEndTime,
+                    price: parseInt(price) || 0,
+                    isForSale: isForSale
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Battery saved to database');
+                }
+            })
+            .catch(err => console.log('Using local storage:', err));
+            
+            stationBatteries.push(newBattery);
+            saveStationBatteries();
+            renderBatteries();
+            hideAddBatteryForm();
+            
+            // Show sale time info to user
+            const saleInfo = isForSale ? `Available for riders from ${saleStartTime} to ${saleEndTime}` : 'Internal use only';
+            showToast(`Battery added successfully! ${saleInfo}`, 'success');
+        }
+        
+        // Tab navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.tab-btn')?.classList.add('active');
+        }
+        
+        // Confirm swap
+        function confirmSwap() {
+            if (confirm('Confirm battery swap completed?')) {
+                showToast('Swap confirmed! Battery updated.', 'success');
+            }
+        }
+        
+        // Logout
+        function logout() {
+            localStorage.removeItem('battery_swap_user');
+            localStorage.removeItem('battery_swap_role');
+            window.location.href = 'index.html';
+        }
+    </script>
+    
+    <!-- Toast Notification Container -->
+    <div id="toast-container" style="position: fixed; top: 80px; right: 20px; z-index: 3000; max-width: 350px;"></div>
+    
+    <script>
+    // Toast Notification Function
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        
+        const colors = {
+            success: '#00C853',
+            error: '#f44336',
+            warning: '#FF9800',
+            info: '#2196F3'
+        };
+        
+        const icons = {
+            success: 'fa-check-circle',
+            error: 'fa-times-circle',
+            warning: 'fa-exclamation-circle',
+            info: 'fa-info-circle'
+        };
+        
+        toast.style.cssText = `
+            background: ${colors[type] || colors.info};
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        `;
+        
+        toast.innerHTML = `
+            <i class="fas ${icons[type] || icons.info}" style="font-size: 18px;"></i>
+            <span>${message}</span>
+        `;
+        
+        container.appendChild(toast);
+        
+        // Auto remove after 4 seconds
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+    
+    // Add animation keyframes
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+    </script>
+</body>
+</html>
